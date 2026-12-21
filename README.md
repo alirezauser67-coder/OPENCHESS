@@ -1,6 +1,7 @@
 # OPENCHESS ♞ — سالن شطرنج محلی با AI
 
 > 📖 **English Version:** [READMEEN.md](READMEEN.md) — Full details in English can be found in this file.
+
 **OPENCHESS** یک بازی شطرنج محلی است که در آن برابر یک مدل زبانی محلی (سازگار با API انتهایی OpenAI) بازی میکنید. تمام افکار AI بهصورت زنده (stream) نمایش داده میشود، میتوانید با حریف خود چت کنید، تاریخچه مکالمات را ببینید، و حتی اگر AI اشتباه کرد، از او بخواهید حرکتش را پس بگیرد.
 
 ### پیشنیازها
