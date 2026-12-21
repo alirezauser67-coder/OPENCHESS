@@ -1,0 +1,612 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="Play chess against a local AI with live, streaming reasoning in Vision and Visionless harnesses.">
+  <title>OpenChess · Local AI Chess Arena</title>
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <div class="ambient" aria-hidden="true">
+    <span class="ambient-glow glow-one"></span>
+    <span class="ambient-glow glow-two"></span>
+    <span class="ambient-glow glow-three"></span>
+    <span class="ambient-grid"></span>
+  </div>
+
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="OpenChess home">
+      <span class="brand-mark" aria-hidden="true">♞</span>
+      <span class="brand-text">
+        <span class="brand-name" id="brandName">OpenChess</span>
+        <span class="brand-tag" id="brandTag">Local AI Chess Arena</span>
+      </span>
+    </a>
+
+    <div class="topbar-center" aria-label="Current game setup">
+      <span class="chip" id="chipMode"><span class="chip-dot"></span><span id="chipModeText">Loading</span></span>
+      <span class="chip" id="chipSide"><span id="chipSideText">—</span></span>
+      <span class="chip chip-level" id="chipLevel"><span id="chipLevelText">—</span></span>
+    </div>
+
+    <div class="topbar-actions">
+      <button class="ai-pill" id="aiStatusBtn" type="button" title="Local AI connection — open setup for details">
+        <span class="status-dot is-loading" id="aiStatusDot"></span>
+        <span class="ai-pill-text">
+          <span id="aiStatusLabel">Checking local AI</span>
+          <small id="aiStatusModel">connecting…</small>
+        </span>
+      </button>
+      <button class="btn btn-ghost settings-btn" id="historyBtn" type="button" aria-label="AI chat history" title="AI chat history (H)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>
+      </button>
+      <button class="btn btn-ghost settings-btn" id="settingsBtn" type="button" aria-label="Settings" title="Settings">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      </button>
+      <button class="btn btn-primary" id="newGameBtn" type="button" title="Start a new game (N)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        <span>New game</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <aside class="chat-column">
+      <section class="panel chat-panel" id="chatPanel" aria-label="Table talk with the AI">
+        <header class="panel-head">
+          <div class="panel-title">
+            <span class="title-icon" aria-hidden="true">♞</span>
+            <h2>Table Talk</h2>
+          </div>
+          <span class="mode-badge" id="chatModeBadge">VISIONLESS</span>
+        </header>
+        <p class="chat-sub" id="chatSub">Talk to the same AI that is playing this game.</p>
+        <div class="chat-scroll" id="chatScroll" aria-live="polite">
+          <div class="chat-empty" id="chatEmpty">
+            <div class="chat-empty-icon" aria-hidden="true">✦</div>
+            <h3>Say something to your opponent</h3>
+            <p>Ask about its plan, negotiate a takeback, or tell it to try something new. It answers in character and remembers the conversation.</p>
+          </div>
+          <div class="chat-messages" id="chatMessages"></div>
+        </div>
+        <div class="chat-quick" id="chatQuick">
+          <button class="chat-chip" type="button" data-chat-prompt="What's your plan for this position?">What's your plan?</button>
+          <button class="chat-chip" type="button" data-chat-prompt="Can I take back my last move?">Ask for a takeback</button>
+          <button class="chat-chip" type="button" data-chat-prompt="Please stop your current plan and start fresh.">Tell it to change plans</button>
+          <button class="chat-chip" type="button" data-chat-prompt="Was that last move a mistake? Be honest.">Ask if it blundered</button>
+        </div>
+        <form class="chat-form" id="chatForm" autocomplete="off">
+          <textarea id="chatInput" rows="2" maxlength="600" dir="auto" placeholder="Message your opponent…" aria-label="Message your opponent"></textarea>
+          <div class="chat-form-foot">
+            <span class="chat-hint" id="chatHint">Enter to send · Shift+Enter new line</span>
+            <div class="chat-form-actions">
+              <button class="chat-lang-btn" id="chatLangBtn" type="button" aria-pressed="false" aria-label="Reply in Persian (Farsi)" title="Make the AI reply in Persian (Farsi)">فارسی</button>
+              <button class="btn btn-primary btn-sm" id="chatSendBtn" type="submit">Send</button>
+            </div>
+          </div>
+        </form>
+      </section>
+    </aside>
+
+    <section class="board-column" aria-label="Game">
+      <div class="board-stage">
+        <div class="player-strip" id="aiStrip">
+          <div class="player-avatar ai-avatar" aria-hidden="true">♞</div>
+          <div class="player-info">
+            <div class="player-name-row">
+              <strong id="aiName">OpenChess AI</strong>
+              <span class="mini-badge thinking-badge" id="aiThinkingBadge" hidden><span class="pulse-dot"></span>Thinking</span>
+              <span class="mini-badge check-badge" id="aiCheckBadge" hidden>Check</span>
+            </div>
+            <span class="player-sub" id="aiSub">Local model</span>
+          </div>
+          <div class="captured-row" id="aiCaptured" aria-label="Pieces captured by the AI"></div>
+          <div class="material-diff" id="aiMaterial"></div>
+        </div>
+
+        <div class="board-shell" id="boardShell">
+          <div class="board-frame">
+            <div class="board" id="board" role="grid" aria-label="Chess board"></div>
+          </div>
+
+          <div class="thinking-pill" id="boardThinking" hidden>
+            <span class="thinking-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span id="boardThinkingText">AI is thinking</span>
+          </div>
+
+          <div class="gameover-overlay" id="gameoverOverlay" hidden>
+            <div class="gameover-card" role="dialog" aria-label="Game over">
+              <div class="gameover-emblem" id="gameoverEmblem" aria-hidden="true">♛</div>
+              <span class="eyebrow" id="gameoverEyebrow">Checkmate</span>
+              <h2 id="gameoverTitle">You win!</h2>
+              <p id="gameoverSub">1-0</p>
+              <div class="gameover-ai" id="gameoverAi" hidden>
+                <span class="gameover-ai-avatar" aria-hidden="true">♞</span>
+                <div class="gameover-ai-body">
+                  <p class="gameover-ai-text" id="gameoverAiText"></p>
+                  <span class="gameover-ai-meta" id="gameoverAiMeta">OpenChess AI</span>
+                </div>
+              </div>
+              <div class="gameover-actions">
+                <button class="btn btn-primary" id="gameoverNewBtn" type="button">New game</button>
+                <button class="btn btn-ghost" id="gameoverReviewBtn" type="button">Review board</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="player-strip" id="youStrip">
+          <div class="player-avatar you-avatar" aria-hidden="true">♟</div>
+          <div class="player-info">
+            <div class="player-name-row">
+              <strong>You</strong>
+              <span class="mini-badge thinking-badge" id="youTurnBadge" hidden>Your move</span>
+              <span class="mini-badge check-badge" id="youCheckBadge" hidden>Check</span>
+            </div>
+            <span class="player-sub" id="youSub">White · Human</span>
+          </div>
+          <div class="captured-row" id="youCaptured" aria-label="Pieces captured by you"></div>
+          <div class="material-diff" id="youMaterial"></div>
+        </div>
+
+        <div class="board-controls">
+          <button class="btn btn-ghost btn-sm" id="undoBtn" type="button" title="Take back your last move (U)">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>
+            <span>Undo</span>
+          </button>
+          <button class="btn btn-force-undo btn-sm" id="forceUndoBtn" type="button" title="Cheat: take back the AI's last move anyway">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>
+            <span>Force undo</span>
+          </button>
+          <button class="btn btn-ghost btn-sm" id="flipBtn" type="button" title="Flip board (F)">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 20V4M7 4 4 7M7 4l3 3M17 4v16M17 20l-3-3M17 20l3-3"/></svg>
+            <span>Flip</span>
+          </button>
+          <button class="btn btn-ghost btn-sm" id="copyFenBtn" type="button" title="Copy current FEN">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
+            <span>FEN</span>
+          </button>
+          <span class="control-spacer"></span>
+          <span class="turn-note" id="turnNote" role="status">Loading…</span>
+          <button class="btn btn-primary btn-sm" id="rematchBtn" type="button" hidden>Rematch</button>
+        </div>
+      </div>
+    </section>
+
+    <aside class="side-column">
+      <section class="panel thinking-panel" id="thinkingPanel" aria-label="AI thinking">
+        <header class="panel-head">
+          <div class="panel-title">
+            <span class="title-icon" aria-hidden="true">✦</span>
+            <h2>AI Thinking</h2>
+            <span class="live-pill" id="thinkingLive" hidden><span class="pulse-dot"></span>Live</span>
+          </div>
+          <button class="btn btn-ghost btn-xs" id="returnLiveBtn" type="button" hidden>Back to live</button>
+        </header>
+
+        <div class="thinking-meta">
+          <span class="mode-badge" id="thinkingModeBadge">VISIONLESS</span>
+          <span class="meta-model" id="thinkingModel" title="">—</span>
+          <span class="meta-timer" id="thinkingTimer">00:00.0</span>
+        </div>
+
+        <div class="thinking-body" id="thinkingBody">
+          <div class="thinking-empty" id="thinkingEmpty">
+            <div class="empty-orbit" aria-hidden="true">
+              <span class="orbit-ring"></span>
+              <span class="orbit-ring ring-two"></span>
+              <span class="orbit-piece">♞</span>
+            </div>
+            <h3>Inside the model's mind</h3>
+            <p>Make a move and the local AI's reasoning streams here, token by token, before it commits to a move.</p>
+            <div class="harness-steps" aria-hidden="true"><span>01 read</span><span>02 reason</span><span>03 commit</span></div>
+          </div>
+
+          <div class="thinking-stream" id="thinkingStream" hidden>
+            <div class="stream-label"><span class="stream-glyph">∴</span><span>reasoning trace</span><span class="stream-rule"></span></div>
+            <div class="thinking-text" id="thinkingText"></div>
+            <div class="answer-draft" id="answerDraft" hidden>
+              <div class="stream-label answer-label"><span class="stream-glyph">→</span><span>draft answer</span><span class="stream-rule"></span></div>
+              <pre id="answerDraftText"></pre>
+            </div>
+          </div>
+
+          <div class="thinking-placeholder" id="thinkingPlaceholder" hidden>
+            <div class="stage-orbit" aria-hidden="true">
+              <span class="orbit-ring"></span>
+              <span class="orbit-piece">♞</span>
+            </div>
+            <p class="stage-title" id="stageTitle">Reading the position</p>
+            <p class="stage-sub" id="stageSub">The harness is preparing the request…</p>
+            <div class="stage-track" id="stageTrack" aria-hidden="true">
+              <span class="stage-step" data-step="preparing"><i></i>Position</span>
+              <span class="stage-step" data-step="rendering"><i></i>Image</span>
+              <span class="stage-step" data-step="requesting"><i></i>Model</span>
+              <span class="stage-step" data-step="thinking"><i></i>Reasoning</span>
+            </div>
+          </div>
+
+          <div class="error-card" id="thinkingError" hidden>
+            <div class="error-head">
+              <span class="error-icon" aria-hidden="true">!</span>
+              <div><strong id="errorTitle">The AI couldn't move</strong><span class="error-code" id="errorCode"></span></div>
+            </div>
+            <p class="error-message" id="errorMessage"></p>
+            <p class="error-hint" id="errorHint"></p>
+            <details id="errorDetailWrap" hidden>
+              <summary>Model output</summary>
+              <pre id="errorDetail"></pre>
+            </details>
+            <div class="error-actions">
+              <button class="btn btn-primary btn-sm" id="retryAiBtn" type="button">Retry AI move</button>
+              <button class="btn btn-ghost btn-sm" id="errorSetupBtn" type="button">Change setup</button>
+            </div>
+          </div>
+        </div>
+
+        <footer class="thinking-foot" id="thinkingFoot" hidden>
+          <div class="decision-row">
+            <div class="decision-check" aria-hidden="true">✓</div>
+            <div class="decision-copy">
+              <span class="decision-kicker" id="decisionKicker">AI played</span>
+              <div class="decision-line">
+                <strong id="decisionMove">—</strong>
+                <span class="decision-comment" id="decisionComment"></span>
+              </div>
+            </div>
+          </div>
+          <div class="thinking-stats" id="thinkingStats"></div>
+        </footer>
+      </section>
+
+      <section class="panel moves-panel" aria-label="Move history">
+        <header class="panel-head">
+          <div class="panel-title">
+            <h2>Moves</h2>
+            <span class="count-pill" id="moveCount" title="Full moves played">0</span>
+          </div>
+          <button class="btn btn-ghost btn-xs" id="copyPgnBtn" type="button" title="Copy the game as PGN">Copy PGN</button>
+        </header>
+        <div class="moves-scroll" id="movesScroll">
+          <div class="moves-empty" id="movesEmpty">No moves yet. Play <strong>e4</strong>, <strong>d4</strong> or <strong>Nf3</strong> to begin.</div>
+          <div class="moves-list" id="movesList"></div>
+        </div>
+        <div class="move-inspector" id="moveInspector" hidden aria-live="polite">
+          <div class="move-inspector-head">
+            <span class="move-inspector-kicker" id="moveInspectorKicker">Move 1</span>
+            <button class="icon-btn move-inspector-close" id="closeMoveInspectorBtn" type="button" aria-label="Close move details" title="Close move details">×</button>
+          </div>
+          <div class="move-inspector-main">
+            <span class="move-inspector-piece" id="moveInspectorPiece" aria-hidden="true">♟</span>
+            <div class="move-inspector-copy">
+              <strong id="moveInspectorTitle">—</strong>
+              <small id="moveInspectorDetail"></small>
+            </div>
+            <span class="move-inspector-san" id="moveInspectorSan"></span>
+          </div>
+          <p class="move-inspector-note" id="moveInspectorNote" hidden></p>
+          <div class="move-inspector-meta" id="moveInspectorMeta"></div>
+        </div>
+        <footer class="moves-foot"><span class="fen-mini" id="fenMini"></span></footer>
+      </section>
+    </aside>
+  </main>
+
+  <div class="modal-backdrop" id="newGameModal" hidden>
+    <section class="modal" role="dialog" aria-modal="true" aria-labelledby="newGameTitle">
+      <header class="modal-head">
+        <div>
+          <span class="eyebrow">New match</span>
+          <h2 id="newGameTitle">Choose your challenge</h2>
+        </div>
+        <button class="icon-btn" id="closeModalBtn" type="button" aria-label="Close setup">×</button>
+      </header>
+
+      <div class="modal-body">
+        <div class="form-block">
+          <div class="form-label"><span>AI harness</span><small>How the local model receives the position</small></div>
+          <div class="mode-grid" id="modeGrid"></div>
+        </div>
+
+        <div class="form-grid-2">
+          <div class="form-block">
+            <div class="form-label"><span>Play as</span><small>Your side of the board</small></div>
+            <div class="segmented" id="colorSegment">
+              <button type="button" data-color="white"><span class="seg-piece white" aria-hidden="true">♚</span>White</button>
+              <button type="button" data-color="black"><span class="seg-piece black" aria-hidden="true">♚</span>Black</button>
+            </div>
+          </div>
+          <div class="form-block">
+            <div class="form-label"><span>Opponent strength</span><small>Shapes the AI's instruction</small></div>
+            <div class="segmented strength" id="levelSegment"></div>
+          </div>
+        </div>
+
+        <div class="connection-box">
+          <div class="connection-head">
+            <div class="connection-title-row">
+              <span class="connection-title">Local AI connection</span>
+              <span class="connection-pill"><span class="status-dot is-loading" id="modalConnDot"></span><span id="modalConnText">Checking…</span></span>
+            </div>
+            <button class="btn btn-ghost btn-xs" id="refreshStatusBtn" type="button">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.9-3M4 4v4h4M4 13a8 8 0 0 0 14.9 3M20 20v-4h-4"/></svg>
+              <span>Refresh</span>
+            </button>
+          </div>
+          <div class="connection-list" id="connectionList"></div>
+        </div>
+      </div>
+
+      <footer class="modal-foot">
+        <p class="modal-note">Use <strong>Settings</strong> in the header to toggle AI memory, harnesses and interface options — saved to <code>config.json</code>.</p>
+        <button class="btn btn-primary btn-lg" id="startGameBtn" type="button">Start game <span class="btn-arrow" aria-hidden="true">→</span></button>
+      </footer>
+    </section>
+  </div>
+
+  <div class="modal-backdrop" id="historyModal" hidden>
+    <section class="modal history-modal" role="dialog" aria-modal="true" aria-labelledby="historyTitle">
+      <header class="modal-head">
+        <div>
+          <span class="eyebrow">Saved locally</span>
+          <h2 id="historyTitle">AI Chat History</h2>
+        </div>
+        <button class="icon-btn" id="closeHistoryBtn" type="button" aria-label="Close history">×</button>
+      </header>
+
+      <div class="modal-body history-body">
+        <div class="history-toolbar">
+          <p id="historySummary">Reading saved AI chats…</p>
+          <div class="history-toolbar-actions">
+            <select id="historyFilter" aria-label="Filter history by harness">
+              <option value="all">All harnesses</option>
+              <option value="visionless">Visionless</option>
+              <option value="vision">Vision</option>
+            </select>
+            <button class="btn btn-ghost btn-xs" id="historyRefreshBtn" type="button">Refresh</button>
+            <button class="btn btn-ghost btn-xs history-clear-btn" id="historyClearBtn" type="button">Clear</button>
+          </div>
+        </div>
+        <div class="history-list" id="historyList"></div>
+        <div class="history-empty" id="historyEmpty" hidden>
+          <div class="history-empty-icon" aria-hidden="true">✦</div>
+          <h3>No saved AI chats yet</h3>
+          <p>Every time the AI thinks and plays, its reasoning, draft answer and coaching note are stored here so you can look back at earlier sessions.</p>
+        </div>
+      </div>
+
+      <footer class="modal-foot">
+        <p class="modal-note">Reasoning traces and answers from every AI move are saved on this computer to <code>history.json</code>.</p>
+        <button class="btn btn-primary" id="closeHistoryFootBtn" type="button">Close</button>
+      </footer>
+    </section>
+  </div>
+
+  <div class="modal-backdrop" id="settingsModal" hidden>
+    <section class="modal settings-modal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+      <header class="modal-head">
+        <div>
+          <span class="eyebrow">Preferences</span>
+          <h2 id="settingsTitle">Settings</h2>
+        </div>
+        <button class="icon-btn" id="closeSettingsBtn" type="button" aria-label="Close settings">×</button>
+      </header>
+
+      <div class="modal-body settings-body">
+        <section class="settings-group">
+          <div class="settings-group-head">
+            <div>
+              <h3>AI memory</h3>
+              <p>The whole game is sent as a real conversation: the AI reads its own earlier thinking and the chat as its own messages, instead of starting a fresh session on every move.</p>
+            </div>
+          </div>
+          <div class="setting-row">
+            <div class="setting-copy">
+              <strong>Full conversation context</strong>
+              <small>Send all previous reasoning and chat as actual conversation turns (no small summary).</small>
+            </div>
+            <label class="switch">
+              <input type="checkbox" data-setting="memory.full_context" aria-label="Full conversation context">
+              <span class="switch-track" aria-hidden="true"></span>
+            </label>
+          </div>
+          <div class="setting-row">
+            <div class="setting-copy">
+              <strong>Plan handoff to next move</strong>
+              <small>The AI writes a short plan after each move and reads it before thinking again.</small>
+            </div>
+            <label class="switch">
+              <input type="checkbox" data-setting="memory.plan_handoff" aria-label="Plan handoff to next move">
+              <span class="switch-track" aria-hidden="true"></span>
+            </label>
+          </div>
+          <div class="setting-row">
+            <div class="setting-copy">
+              <strong>Admit blunders and ask to undo</strong>
+              <small>Let the AI request permission to take back its own move when it realises it blundered.</small>
+            </div>
+            <label class="switch">
+              <input type="checkbox" data-setting="memory.ai_can_ask_undo" aria-label="Admit blunders and ask to undo">
+              <span class="switch-track" aria-hidden="true"></span>
+            </label>
+          </div>
+          <div class="setting-row" data-memory-row="remember">
+            <div class="setting-copy">
+              <strong>Summary memory (legacy)</strong>
+              <small>Fallback text summary used only when full conversation context is turned off.</small>
+            </div>
+            <label class="switch">
+              <input type="checkbox" data-setting="memory.remember_plan" aria-label="Remember plan across turns">
+              <span class="switch-track" aria-hidden="true"></span>
+            </label>
+          </div>
+          <div class="setting-slider" data-memory-row="turns">
+            <div class="setting-copy">
+              <strong>Plans to remember</strong>
+              <small>Legacy only: how many recent moves the summary keeps when full context is off.</small>
+            </div>
+            <div class="slider-control">
+              <input type="range" data-setting="memory.memory_turns" min="0" max="8" step="1" aria-label="Plans to remember">
+              <output data-output-for="memory.memory_turns">3 moves</output>
+            </div>
+          </div>
+          <div class="setting-slider" data-memory-row="chars">
+            <div class="setting-copy">
+              <strong>Reasoning kept per move</strong>
+              <small>Legacy only: maximum characters of old reasoning kept in the summary.</small>
+            </div>
+            <div class="slider-control">
+              <input type="range" data-setting="memory.memory_chars" min="200" max="2000" step="100" aria-label="Reasoning kept per move">
+              <output data-output-for="memory.memory_chars">1000 chars</output>
+            </div>
+          </div>
+        </section>
+
+        <section class="settings-group">
+          <div class="settings-group-head">
+            <div>
+              <h3>AI harnesses</h3>
+              <p>Turn each harness on or off. Disabled harnesses disappear from the New game dialog.</p>
+            </div>
+          </div>
+          <div class="setting-row">
+            <div class="setting-copy">
+              <strong>Vision</strong>
+              <small>Send a rendered PNG of the board plus the legal moves. Needs a vision-capable model.</small>
+            </div>
+            <label class="switch">
+              <input type="checkbox" data-setting="modes.vision.enabled" aria-label="Vision harness enabled">
+              <span class="switch-track" aria-hidden="true"></span>
+            </label>
+          </div>
+          <div class="setting-row">
+            <div class="setting-copy">
+              <strong>Visionless</strong>
+              <small>Send the position as text (FEN, board, history and legal moves). Works with any text model.</small>
+            </div>
+            <label class="switch">
+              <input type="checkbox" data-setting="modes.visionless.enabled" aria-label="Visionless harness enabled">
+              <span class="switch-track" aria-hidden="true"></span>
+            </label>
+          </div>
+          <p class="settings-inline-warning" id="settingsModeWarning" hidden>Keep at least one harness enabled so the AI can move.</p>
+        </section>
+
+        <section class="settings-group">
+          <div class="settings-group-head">
+            <div>
+              <h3>Model response</h3>
+              <p>Shared by both harnesses. The limit caps how long the AI's reasoning and final answer can be in one move.</p>
+            </div>
+          </div>
+          <div class="setting-row">
+            <div class="setting-copy">
+              <strong>Max tokens per move</strong>
+              <small>Upper bound for reasoning plus the final JSON answer (16–131072). Raise it for deeper thinking, lower it for faster replies.</small>
+            </div>
+            <div class="token-control">
+              <button class="preset-btn" type="button" data-max-tokens="2048" title="Use 2048 tokens">2K</button>
+              <button class="preset-btn" type="button" data-max-tokens="4096" title="Use 4096 tokens">4K</button>
+              <button class="preset-btn" type="button" data-max-tokens="8192" title="Use 8192 tokens">8K</button>
+              <input class="num-input" id="maxTokensInput" type="number" data-setting="ai.max_tokens" min="16" max="131072" step="256" inputmode="numeric" aria-label="Max tokens per move">
+            </div>
+          </div>
+        </section>
+
+        <section class="settings-group">
+          <div class="settings-group-head">
+            <div>
+              <h3>Board &amp; interface</h3>
+              <p>Changes apply immediately after saving and are remembered for future visits.</p>
+            </div>
+          </div>
+          <div class="setting-row">
+            <div class="setting-copy">
+              <strong>Show Force undo button</strong>
+              <small>Off by default. When on, a red button takes your last move back instantly, without asking the AI. Normal Undo always asks in chat first.</small>
+            </div>
+            <label class="switch">
+              <input type="checkbox" data-setting="memory.force_undo_enabled" aria-label="Show Force undo button">
+              <span class="switch-track" aria-hidden="true"></span>
+            </label>
+          </div>
+          <div class="setting-row">
+            <div class="setting-copy">
+              <strong>Show AI Thinking panel</strong>
+              <small>Hide the live reasoning panel and give the Moves list the full sidebar.</small>
+            </div>
+            <label class="switch">
+              <input type="checkbox" data-setting="ui.show_thinking" aria-label="Show AI Thinking panel">
+              <span class="switch-track" aria-hidden="true"></span>
+            </label>
+          </div>
+          <div class="setting-row">
+            <div class="setting-copy">
+              <strong>Auto-scroll reasoning</strong>
+              <small>Follow the newest reasoning tokens while the AI is thinking.</small>
+            </div>
+            <label class="switch">
+              <input type="checkbox" data-setting="ui.autoscroll_thinking" aria-label="Auto-scroll reasoning">
+              <span class="switch-track" aria-hidden="true"></span>
+            </label>
+          </div>
+          <div class="setting-row">
+            <div class="setting-copy">
+              <strong>Auto-orient board</strong>
+              <small>Start new games with your pieces at the bottom. Flip always works manually.</small>
+            </div>
+            <label class="switch">
+              <input type="checkbox" data-setting="ui.auto_orient_board" aria-label="Auto-orient board">
+              <span class="switch-track" aria-hidden="true"></span>
+            </label>
+          </div>
+          <div class="setting-row">
+            <div class="setting-copy">
+              <strong>Sound effects</strong>
+              <small>Play subtle move, capture and end-of-game sounds.</small>
+            </div>
+            <label class="switch">
+              <input type="checkbox" data-setting="ui.sound" aria-label="Sound effects">
+              <span class="switch-track" aria-hidden="true"></span>
+            </label>
+          </div>
+          <div class="setting-row">
+            <div class="setting-copy">
+              <strong>Animations</strong>
+              <small>Piece arrival motion, panel transitions and highlight effects.</small>
+            </div>
+            <label class="switch">
+              <input type="checkbox" data-setting="ui.animations" aria-label="Animations">
+              <span class="switch-track" aria-hidden="true"></span>
+            </label>
+          </div>
+        </section>
+      </div>
+
+      <footer class="modal-foot settings-foot">
+        <p class="modal-note">Saved directly to <code>config.json</code> — no restart needed. Prompt templates stay in <code>prompts.json</code>.</p>
+        <div class="settings-actions">
+          <button class="btn btn-ghost" id="cancelSettingsBtn" type="button">Cancel</button>
+          <button class="btn btn-primary" id="saveSettingsBtn" type="button">Save settings</button>
+        </div>
+      </footer>
+    </section>
+  </div>
+
+  <div class="modal-backdrop promotion-backdrop" id="promotionModal" hidden>
+    <div class="promotion-card" role="dialog" aria-modal="true" aria-labelledby="promotionTitle">
+      <span class="eyebrow">Pawn promotion</span>
+      <h3 id="promotionTitle">Choose your new piece</h3>
+      <div class="promotion-options" id="promotionOptions"></div>
+      <button class="btn btn-ghost btn-sm" id="cancelPromotionBtn" type="button">Cancel</button>
+    </div>
+  </div>
+
+  <div class="toast-stack" id="toasts" aria-live="polite"></div>
+
+  <script src="/static/app.js" defer></script>
+</body>
+</html>

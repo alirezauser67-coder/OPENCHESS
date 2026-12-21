@@ -1,0 +1,82 @@
+{
+  "app": {
+    "name": "OPENCHESS",
+    "tagline": "Local AI Chess Arena",
+    "host": "127.0.0.1",
+    "port": 8080,
+    "auto_port": true,
+    "port_attempts": 25,
+    "log_level": "info",
+    "max_games": 60
+  },
+
+  "ai": {
+    "provider": "openai-compatible",
+    "base_url": "http://127.0.0.1:8080/v1",
+    "api_key": "",
+    "model": "your-local-model-id",
+    "temperature": 0.2,
+    "top_p": 0.95,
+    "max_tokens": 4096,
+    "timeout_seconds": 300,
+    "connect_timeout_seconds": 5,
+    "stream": true,
+    "max_retries": 1,
+    "extra_body": {},
+    "extra_headers": {}
+  },
+
+  "modes": {
+    "visionless": { "enabled": true, "model": "", "base_url": "", "api_key": "" },
+    "vision": { "enabled": true, "model": "", "base_url": "", "api_key": "" }
+  },
+
+  "play": {
+    "default_mode": "visionless",
+    "default_player_color": "white",
+    "default_level": "club",
+    "history_plies": 32,
+    "remember_plan": true,
+    "memory_turns": 3,
+    "memory_chars": 1000,
+    "full_context": true,
+    "plan_handoff": true,
+    "ai_can_ask_undo": true,
+    "force_undo_enabled": false,
+    "levels": [
+      { "id": "casual", "label": "Casual", "rating": "~900", "instruction": "Play like a friendly casual player rated around 900 Elo. Develop your pieces, castle early, take free material, and avoid long complicated calculations. Prefer natural moves over tricky lines." },
+      { "id": "club", "label": "Club", "rating": "~1500", "instruction": "Play like a solid club player rated around 1500 Elo. Follow opening principles, watch for tactical threats, castle early, improve your worst-placed piece, and calculate short forcing lines before moving." },
+      { "id": "strong", "label": "Strong", "rating": "~2100", "instruction": "Play like a strong tournament player rated around 2100 Elo. Calculate forcing variations carefully. Prioritise king safety, tactical motifs, pawn structure, piece activity and endgame technique, and check your chosen move for opponent refutations." }
+    ]
+  },
+
+  "vision": {
+    "board_pixels": 1024,
+    "orientation": "white",
+    "image_detail": "high",
+    "include_legal_moves": true,
+    "include_fen": false,
+    "include_move_history": true,
+    "show_coordinates": true,
+    "show_last_move": true,
+    "piece_font_path": "",
+    "colors": {
+      "light": "#f0e2c4",
+      "dark": "#76906b",
+      "frame": "#211b17",
+      "light_label": "#f2e9d8",
+      "dark_label": "#2a211c",
+      "last_move": "#f2c14e",
+      "check": "#d9534f"
+    }
+  },
+
+  "ui": {
+    "show_thinking": true,
+    "thinking_open_by_default": true,
+    "autoscroll_thinking": true,
+    "auto_orient_board": true,
+    "sound": true,
+    "animations": true
+  }
+}
